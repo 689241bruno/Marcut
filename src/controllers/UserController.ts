@@ -1,5 +1,10 @@
 import { UserModel } from "../models/User";
 import * as bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import * as path from "path";
+import * as dotenv from "dotenv";
+
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 export class UserController {
   static async signUp(
@@ -55,9 +60,25 @@ export class UserController {
         console.log("senha ou email inválidos!");
         return { success: false, error: "credenciais inválidas" };
       }
-
+      const secret = process.env.JWT_SECRET;
+      if (!secret) {
+        console.log("JWT_SECRET não foi definida!");
+        return { success: false, error: "Erro ao pegar a secret" };
+      }
+      const token = jwt.sign({ id: user._id, role: user.role }, secret, {
+        expiresIn: "30d",
+      });
       console.log(`Seja bem vindo ${user.name}!`);
-      return { success: true, user };
+      return {
+        success: true,
+        token,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+      };
     } catch (error: any) {
       console.log("erro durante o login:", error.message);
       return { success: false, error: error.menssage };
